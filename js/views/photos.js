@@ -1,7 +1,8 @@
 // 운행 상세의 사진 구역: 인수/인계 칸, 촬영·선택, 크게 보기, 교체·삭제, 모두 저장.
 import { h, toast, confirmBox, chooseBox } from '../ui.js';
 import { STAGE_LABELS, SLOT_LABELS, FIXED_SLOTS, photoFileName, stampLines } from '../core/names.js';
-import { assignBatch, duplicateFixedSlots } from '../core/slots.js';
+import { assignBatch, duplicateFixedSlots, emptyFixedSlots } from '../core/slots.js';
+import { openCamera } from './camera.js';
 import { putPhoto, listPhotos, deletePhoto } from '../db.js';
 import { makeStampedCopy, downloadBlob } from '../photo.js';
 
@@ -125,8 +126,26 @@ export function mountPhotos(container, trip) {
     await draw();
   }
 
+  // 연속 촬영: 빈 고정 칸을 차례로 안내하고, 다 찍으면 추가 사진으로 넘어간다.
   async function burst(stage) {
-    toast('준비 중');
+    const queue = emptyFixedSlots(photos.filter((p) => p.stage === stage));
+    const total = queue.length;
+    let saved = 0, failed = 0, lastOk = null;
+    await openCamera({
+      nextLabel: () => (queue.length
+        ? `${STAGE_LABELS[stage]} · ${SLOT_LABELS[queue[0]]} (${total - queue.length + 1}/${total})`
+        : `${STAGE_LABELS[stage]} · 추가 사진`),
+      onShutter: () => queue.shift() ?? 'extra',
+      onSkip: () => { queue.shift(); },
+      onShot: async (blob, slot) => {
+        const file = new File([blob], 'camera.jpg', { type: 'image/jpeg' });
+        const r = await savePhoto({ stage, slot, source: 'camera', file });
+        if (r.ok) { saved++; lastOk = r; } else failed++;
+      },
+    });
+    if (saved || failed) toast(failed ? `${saved}장 저장, ${failed}장 실패` : `${saved}장 저장 (원본 다운로드 요청됨)`, failed ? 'error' : 'info');
+    await draw();
+    if (lastOk?.originalRequested) await checkDownloadOnce(lastOk.originalFileName);
   }
 
   // 크롬이 자동 다운로드를 막으면 원본이 조용히 사라진다. 처음 한 번은 사용자에게 확인받는다.
