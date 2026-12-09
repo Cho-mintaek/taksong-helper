@@ -9,9 +9,9 @@ export function selectChanged(records, since) {
   return records.filter((r) => r.updatedAt > since);
 }
 
-export function buildManifest({ trips, photos, since, now }) {
+export function buildManifest({ trips, photos, since, now, settings }) {
   return {
-    app: APP, version: VERSION, createdAt: now, since,
+    app: APP, version: VERSION, createdAt: now, since, settings: settings ?? null,
     trips,
     photos: photos.map(({ blob, ...meta }) => ({ ...meta, file: meta.deletedAt ? null : `photos/${meta.id}.jpg` })),
   };

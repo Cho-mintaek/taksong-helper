@@ -36,3 +36,8 @@ test('백업 알림 조건', () => {
   assert.equal(needsBackup(now - 7 * DAY, 3, now), false);
   assert.equal(needsBackup(now - 7 * DAY - 1, 3, now), true);
 });
+
+test('manifest에 설정 포함', () => {
+  const s = { key: 'main', commissionRate: 25 };
+  assert.deepEqual(buildManifest({ trips: [], photos: [], since: null, now: 1, settings: s }).settings, s);
+});
