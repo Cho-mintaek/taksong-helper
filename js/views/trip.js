@@ -1,8 +1,8 @@
-// 운행 상세 화면: 기본 정보, 금액, 상태, 사진.
+// 운행 화면. 새 운행은 '운행 정보 입력'부터, 그다음 상세(요약, 상태, 사진, 정보, 금액).
 import { h, toast, confirmBox } from '../ui.js';
 import { calcCall, toNum } from '../core/calc.js';
 import { formatWon, formatMinutes, formatDateTime, STATUS_LABELS } from '../core/names.js';
-import { getSettings, getTrip, putTrip, deleteTrip } from '../db.js';
+import { getSettings, getTrip, putTrip, deleteTrip, listOriginals } from '../db.js';
 import { navigate } from '../app.js';
 import { mountPhotos } from './photos.js';
 
@@ -82,13 +82,42 @@ export async function render(root, [id]) {
   };
 
   const remove = async () => {
-    if (!(await confirmBox('이 운행과 사진을 모두 삭제할까요? 다운로드 폴더의 원본 사진은 남습니다.', '삭제', true))) return;
+    const pending = (await listOriginals(trip.id)).length;
+    const note = pending ? `휴대폰에 아직 저장하지 않은 원본 ${pending}장도 함께 지워집니다.` : '다운로드 폴더에 저장한 원본 사진은 남습니다.';
+    if (!(await confirmBox(`이 운행과 사진을 모두 삭제할까요? ${note}`, '삭제', true))) return;
     if (!(await confirmBox('정말 삭제할까요? 앱 안에서는 되돌릴 수 없습니다.', '삭제', true))) return;
     clearTimeout(timer); timer = null;
     await deleteTrip(trip.id);
     toast('운행을 삭제했습니다');
     navigate('#/trips');
   };
+
+  // 새 운행: 운행 정보부터 입력한다. 사진 파일 이름과 사진 글자에 차량번호가 들어가기 때문.
+  if (trip.infoDone === false) {
+    const next = async (e) => {
+      const btn = e.currentTarget;
+      if (btn.disabled) return;
+      if (!String(trip.plate ?? '').trim()
+        && !(await confirmBox("차량번호가 없으면 사진 파일 이름과 사진 글자에 '번호미상'으로 들어갑니다. 그래도 사진으로 넘어갈까요?", '넘어가기'))) return;
+      btn.disabled = true;
+      trip.infoDone = true;
+      await save();
+      navigate(`#/trip/${trip.id}`);
+    };
+    root.append(
+      h('div', { style: 'display:flex;align-items:center;gap:8px' },
+        h('button', { onclick: () => navigate('#/trips') }, '← 목록'),
+        h('h1', { style: 'margin:0' }, '운행 정보 입력')),
+      h('div', { class: 'card' }, textInputs, memo),
+      h('h2', {}, '금액'),
+      h('div', { class: 'card' }, numInputs),
+      summary,
+      h('button', { class: 'primary block', 'data-action': 'info-next', onclick: next }, '다음: 사진 찍기'),
+      h('button', { class: 'danger block', onclick: remove }, '운행 삭제'),
+    );
+    drawSummary();
+    return () => { if (timer) save(); };
+  }
 
   const photoArea = h('div', { id: 'photo-area' });
 
