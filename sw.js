@@ -1,5 +1,5 @@
 // 오프라인 캐시. 앱 파일을 고치면 CACHE 버전을 올려야 폰에 새 버전이 받아진다.
-const CACHE = 'taksong-v1';
+const CACHE = 'taksong-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
