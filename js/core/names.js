@@ -1,14 +1,14 @@
 // 화면 라벨, 파일 이름, 사진에 찍는 글자 (순수 함수).
 
 export const STAGE_LABELS = { pickup: '인수', dropoff: '인계' };
-// 고정 칸: 차 주위를 시계 반대 방향으로 한 바퀴 도는 순서 (연속 촬영·한 번에 올리기 순서).
-export const FIXED_SLOTS = ['front', 'frontLeft', 'left', 'leftFrontWheel', 'leftRearWheel', 'rearLeft',
-  'rear', 'rearRight', 'right', 'rightRearWheel', 'rightFrontWheel', 'frontRight'];
-// 라벨은 파일 이름에도 들어가므로 띄어쓰기 없이. dash, wheel은 예전(칸 6개) 사진용.
+// 고정 칸: 차 주위를 시계 반대 방향으로 한 바퀴 돌고 마지막에 계기판 (연속 촬영·한 번에 올리기 순서).
+export const FIXED_SLOTS = ['front', 'frontLeft', 'leftFront', 'leftRear', 'leftFrontWheel', 'leftRearWheel', 'rearLeft',
+  'rear', 'rearRight', 'rightRear', 'rightFront', 'rightRearWheel', 'rightFrontWheel', 'frontRight', 'dash'];
+// 라벨은 파일 이름에도 들어가므로 띄어쓰기 없이. left, right, wheel은 예전 칸 사진용.
 export const SLOT_LABELS = {
-  front: '앞', frontLeft: '왼쪽앞측면', left: '왼쪽', leftFrontWheel: '왼쪽앞바퀴휠', leftRearWheel: '왼쪽뒷바퀴휠', rearLeft: '왼쪽뒷측면',
-  rear: '뒤', rearRight: '우측뒷측면', right: '우측', rightRearWheel: '우측뒷바퀴휠', rightFrontWheel: '우측앞바퀴휠', frontRight: '우측앞측면',
-  dash: '계기판', wheel: '휠', extra: '추가',
+  front: '앞', frontLeft: '좌측앞측면', leftFront: '좌측전면', leftRear: '좌측후면', leftFrontWheel: '좌측앞바퀴휠', leftRearWheel: '좌측뒷바퀴휠', rearLeft: '좌측뒷측면',
+  rear: '뒤', rearRight: '우측뒷측면', rightRear: '우측후면', rightFront: '우측전면', rightRearWheel: '우측뒷바퀴휠', rightFrontWheel: '우측앞바퀴휠', frontRight: '우측앞측면',
+  dash: '계기판', left: '좌측', right: '우측', wheel: '휠', extra: '추가',
 };
 export const STATUS_LABELS = { assigned: '배차', picked: '인수 완료', delivered: '인계 완료', canceled: '취소' };
 

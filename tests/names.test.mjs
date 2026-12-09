@@ -35,14 +35,16 @@ test('분 표시', () => {
   assert.equal(formatMinutes(120), '2시간');
   assert.equal(formatMinutes(0), '0분');
 });
-test('고정 칸 12개, 차 주위를 도는 순서', () => {
-  assert.deepEqual(FIXED_SLOTS.map((s) => SLOT_LABELS[s]), ['앞', '왼쪽앞측면', '왼쪽', '왼쪽앞바퀴휠', '왼쪽뒷바퀴휠', '왼쪽뒷측면', '뒤', '우측뒷측면', '우측', '우측뒷바퀴휠', '우측앞바퀴휠', '우측앞측면']);
+test('고정 칸 15개, 차 주위를 돌고 마지막에 계기판', () => {
+  assert.deepEqual(FIXED_SLOTS.map((s) => SLOT_LABELS[s]), ['앞', '좌측앞측면', '좌측전면', '좌측후면', '좌측앞바퀴휠', '좌측뒷바퀴휠', '좌측뒷측면',
+    '뒤', '우측뒷측면', '우측후면', '우측전면', '우측뒷바퀴휠', '우측앞바퀴휠', '우측앞측면', '계기판']);
 });
 test('새 칸 파일 이름', () => {
-  assert.equal(photoFileName({ plate: '12가3456' }, { stage: 'pickup', slot: 'leftFrontWheel' }, t), '탁송_20261209_1432_12가3456_인수_왼쪽앞바퀴휠.jpg');
+  assert.equal(photoFileName({ plate: '12가3456' }, { stage: 'pickup', slot: 'leftFrontWheel' }, t), '탁송_20261209_1432_12가3456_인수_좌측앞바퀴휠.jpg');
 });
 test('칸 라벨', () => {
   assert.equal(slotLabel({ slot: 'extra', extraIndex: 3 }), '추가3');
   assert.equal(slotLabel({ slot: 'wheel' }), '휠');
   assert.equal(slotLabel({ slot: 'rearRight' }), '우측뒷측면');
+  assert.equal(slotLabel({ slot: 'left' }), '좌측'); // 예전 칸
 });

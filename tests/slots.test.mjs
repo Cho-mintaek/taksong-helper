@@ -4,14 +4,14 @@ import { emptyFixedSlots, assignBatch, duplicateFixedSlots, splitPhotos } from '
 import { FIXED_SLOTS } from '../js/core/names.js';
 
 test('빈 고정 칸', () => {
-  assert.deepEqual(emptyFixedSlots([{ slot: 'rear' }, { slot: 'extra' }, { slot: 'dash' }]), FIXED_SLOTS.filter((s) => s !== 'rear'));
+  assert.deepEqual(emptyFixedSlots([{ slot: 'rear' }, { slot: 'extra' }, { slot: 'wheel' }]), FIXED_SLOTS.filter((s) => s !== 'rear'));
 });
 test('시각 순서로 빈 칸 배정', () => {
   assert.deepEqual(assignBatch([{ lastModified: 30 }, { lastModified: 10 }, { lastModified: 20 }], [{ slot: 'front' }]),
-    { order: [1, 2, 0], slots: ['frontLeft', 'left', 'leftFrontWheel'] });
+    { order: [1, 2, 0], slots: ['frontLeft', 'leftFront', 'leftRear'] });
 });
 test('남는 사진은 추가 칸', () => {
-  const files = Array.from({ length: 14 }, (_, i) => ({ lastModified: i }));
+  const files = Array.from({ length: FIXED_SLOTS.length + 2 }, (_, i) => ({ lastModified: i }));
   assert.deepEqual(assignBatch(files, []).slots, [...FIXED_SLOTS, 'extra', 'extra']);
 });
 test('같은 시각이면 원래 순서', () => {
@@ -22,7 +22,7 @@ test('고정 칸 중복', () => {
   assert.deepEqual(duplicateFixedSlots(['front', 'rear', 'extra', 'extra']), []);
 });
 test('예전 칸 사진은 추가 줄로', () => {
-  const a = { slot: 'front', savedAt: 1 }, b = { slot: 'dash', savedAt: 3 }, c = { slot: 'extra', savedAt: 2 }, d = { slot: 'wheel', savedAt: 4 };
+  const a = { slot: 'front', savedAt: 1 }, b = { slot: 'left', savedAt: 3 }, c = { slot: 'extra', savedAt: 2 }, d = { slot: 'wheel', savedAt: 4 };
   const { fixed, extras } = splitPhotos([d, b, a, c]);
   assert.equal(fixed.get('front'), a);
   assert.equal(fixed.size, 1);
