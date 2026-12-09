@@ -57,7 +57,10 @@ export async function render(root) {
     return h('div', { class: 'row' }, h('label', { for: `c-${key}` }, label), el, h('span', { class: 'unit' }, unit));
   });
 
+  let starting = false; // 두 번 눌러 운행이 두 개 생기는 것을 막는다
   const start = async () => {
+    if (starting) return;
+    starting = true;
     const fields = {};
     for (const [key] of FIELDS) fields[key] = input[key] === undefined || input[key] === '' ? '' : toNum(input[key]);
     const trip = await newTrip(fields);

@@ -41,21 +41,40 @@ export function mountPhotos(container, trip) {
       ? replace?.extraIndex ?? Math.max(0, ...photos.filter((p) => p.stage === stage && p.slot === 'extra').map((p) => p.extraIndex || 0)) + 1
       : undefined;
     const meta = { stage, slot, source };
+    const originalFileName = photoFileName(trip, meta, ms, extraIndex);
+
+    // 카메라 원본은 앱 사본을 만들기 전에 먼저 내려받는다. 사본 만들기가 실패해도 원본은 남는다.
+    let originalRequested = false;
+    if (source === 'camera') {
+      try { downloadBlob(file, originalFileName); originalRequested = true; } catch (e) { toast(`원본 저장 실패: ${e.message}`, 'error'); }
+    }
     let blob;
     try {
       blob = await makeStampedCopy(file, stampLines(trip, meta, ms, extraIndex));
-    } catch (e) { toast(e.message, 'error'); return; }
-
-    const originalFileName = photoFileName(trip, meta, ms, extraIndex);
-    if (source === 'camera') {
-      try { downloadBlob(file, originalFileName); } catch (e) { toast(`원본 저장 실패: ${e.message}`, 'error'); }
+    } catch (e) {
+      toast(originalRequested ? `${e.message} (원본은 다운로드 폴더에 저장 요청됨)` : e.message, 'error');
+      return;
     }
     try {
       await putPhoto({ id: crypto.randomUUID(), tripId: trip.id, stage, slot, extraIndex, source, blob, originalFileName, savedAt: ms });
       if (replace) await deletePhoto(replace.id);
     } catch (e) { toast(e.message, 'error'); return; }
-    toast(source === 'camera' ? '사진 저장됨 (원본은 다운로드 폴더)' : '사진 저장됨');
+    toast(originalRequested ? '사진 저장됨 (원본 다운로드 요청됨)' : '사진 저장됨');
     await draw();
+    if (originalRequested) await checkDownloadOnce(originalFileName);
+  }
+
+  // 크롬이 자동 다운로드를 막으면 원본이 조용히 사라진다. 처음 한 번은 사용자에게 확인받는다.
+  async function checkDownloadOnce(fileName) {
+    if (localStorage.getItem('downloadChecked')) return;
+    const ans = await chooseBox(`다운로드(Download) 폴더에 방금 찍은 원본 사진이 생겼는지 확인해 주세요. 파일 이름: ${fileName}`, [
+      { label: '파일이 있어요', value: 'yes', class: 'primary' },
+      { label: '파일이 없어요', value: 'no' },
+    ]);
+    if (ans === 'yes') { localStorage.setItem('downloadChecked', '1'); return; }
+    if (ans === 'no') {
+      await confirmBox('크롬이 다운로드를 막았을 수 있습니다. 크롬 메뉴(⋮) → 설정 → 사이트 설정 → 자동 다운로드에서 이 앱 주소를 허용한 뒤, 사진을 다시 찍어 확인해 주세요.', '알겠어요');
+    }
   }
 
   async function openSlot(stage, slot, existing) {

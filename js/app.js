@@ -22,6 +22,9 @@ async function route() {
   const view = ROUTES[name] ? name : 'calc';
   document.querySelectorAll('nav.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === TAB_OF[view]));
 
+  // 화면이 바뀌면(뒤로 가기 포함) 떠 있는 창을 닫는다.
+  document.querySelectorAll('.modal-back, .viewer').forEach((el) => el.remove());
+
   const seq = ++renderSeq;
   if (typeof cleanup === 'function') { try { cleanup(); } catch {} }
   cleanup = null;

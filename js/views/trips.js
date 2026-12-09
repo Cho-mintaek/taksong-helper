@@ -43,7 +43,7 @@ export async function render(root) {
     h('div', { class: 'card' },
       h('div', { class: 'small' }, `이번 달 (${monthKey})`),
       h('div', { class: 'top' }, h('b', { style: 'font-size:26px' }, formatWon(monthTotal)), ' ', h('span', { class: 'small' }, `${monthCount}건 · 하루 관리비 반영`))),
-    h('button', { class: 'primary block', onclick: async () => { const t = await newTrip({}); navigate(`#/trip/${t.id}`); } }, '+ 새 운행'),
+    h('button', { class: 'primary block', onclick: async (e) => { if (e.currentTarget.disabled) return; e.currentTarget.disabled = true; const t = await newTrip({}); navigate(`#/trip/${t.id}`); } }, '+ 새 운행'),
   );
 
   if (!trips.length) {

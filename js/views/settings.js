@@ -2,14 +2,13 @@
 import { h, toast } from '../ui.js';
 import { toNum } from '../core/calc.js';
 import { formatDateTime, formatStamp } from '../core/names.js';
-import { createZip, readZip } from '../core/zip.js';
+import { createZipBlob, readZipBlob } from '../core/zip.js';
 import { decideMerge } from '../core/merge.js';
 import { buildManifest, parseManifest, backupFileName } from '../core/backup.js';
 import { getSettings, saveSettings, changedSince, getRaw, putRaw } from '../db.js';
 import { downloadBlob } from '../photo.js';
 
 const enc = new TextEncoder();
-const dec = new TextDecoder();
 
 async function makeBackup(withPhotos) {
   const settings = await getSettings();
@@ -22,25 +21,27 @@ async function makeBackup(withPhotos) {
   if (!withPhotos) manifest.photos.forEach((p) => { p.file = null; });
   const entries = [{ name: 'backup.json', data: enc.encode(JSON.stringify(manifest)) }];
   if (withPhotos) {
+    // 사진 Blob을 그대로 넘긴다. ZIP은 Blob 조각으로 만들어져 사진 전체를 메모리에 올리지 않는다.
     for (const p of photos) {
       if (p.deletedAt || !p.blob) continue;
-      entries.push({ name: `photos/${p.id}.jpg`, data: new Uint8Array(await p.blob.arrayBuffer()) });
+      entries.push({ name: `photos/${p.id}.jpg`, data: p.blob });
     }
   }
-  const zip = createZip(entries);
+  const zip = await createZipBlob(entries);
   const name = withPhotos ? backupFileName(now) : `탁송기록_${formatStamp(now)}.zip`;
-  downloadBlob(new Blob([zip], { type: 'application/zip' }), name);
+  downloadBlob(zip, name);
   if (withPhotos) await saveSettings({ lastBackupAt: now });
   const photoCount = entries.length - 1;
   toast(`${name} 저장 (운행 ${trips.length}건${withPhotos ? `, 사진 ${photoCount}장` : ''})`);
 }
 
 async function restoreFile(file) {
-  const entries = readZip(new Uint8Array(await file.arrayBuffer()));
-  const files = new Map(entries.map((e) => [e.name, e.data]));
+  // ZIP을 통째로 읽지 않고 필요한 조각만 읽는다.
+  const entries = await readZipBlob(file);
+  const files = new Map(entries.map((e) => [e.name, e.blob]));
   const json = files.get('backup.json');
   if (!json) throw new Error('탁송 도우미 백업 파일이 아닙니다');
-  const m = parseManifest(dec.decode(json));
+  const m = parseManifest(await json.text());
   // 폰에 설정이 없을 때(초기화 후)만 백업의 설정을 가져온다.
   if (m.settings && !(await getRaw('settings', 'main'))) await putRaw('settings', { ...m.settings, key: 'main' });
   let trips = 0, photos = 0;
@@ -54,7 +55,7 @@ async function restoreFile(file) {
     if (!meta.deletedAt) {
       const data = path && files.get(path);
       if (!data) continue; // 사진 없는 기록 백업: 사진은 건너뛴다
-      blob = new Blob([data], { type: 'image/jpeg' });
+      blob = new Blob([data], { type: 'image/jpeg' }); // 조각을 새 Blob으로 감싸 저장 시 복사되게 한다
     }
     if (decideMerge(await getRaw('photos', meta.id), meta) === 'skip') continue;
     await putRaw('photos', { ...meta, blob }); photos++;
@@ -118,6 +119,7 @@ export async function render(root) {
       h('button', { class: 'block', onclick: run(() => makeBackup(false)) }, '전체 기록 백업 (사진 제외)'),
       h('button', { class: 'block', onclick: () => restoreInput.click() }, '백업 불러오기'),
       h('p', { class: 'small' }, '불러오기는 지우지 않고 합칩니다. 백업 파일을 여러 개 한 번에 고를 수 있습니다.'),
+      h('p', { class: 'small' }, '사진 원본이나 백업 파일이 다운로드 폴더에 안 생기면: 크롬 메뉴(⋮) → 설정 → 사이트 설정 → 자동 다운로드에서 이 앱 주소를 허용하세요.'),
       restoreInput),
     h('h2', {}, '저장 공간'),
     h('div', { class: 'card' }, storage),
