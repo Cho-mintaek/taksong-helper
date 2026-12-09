@@ -87,6 +87,7 @@ export function mountPhotos(container, trip) {
     return new Promise((resolve) => {
       const thumbs = [];
       const occupied = new Set(photos.filter((p) => p.stage === stage && p.slot !== 'extra').map((p) => p.slot));
+      const unsavedOriginal = new Set(photos.filter((p) => p.stage === stage && p.slot !== 'extra' && pendingIds.has(p.id)).map((p) => p.slot));
       const warn = h('div', { class: 'warn-text' });
       const saveBtn = h('button', { class: 'primary', onclick: () => close(true) }, `${rows.length}장 저장`);
       const check = () => {
@@ -97,7 +98,8 @@ export function mountPhotos(container, trip) {
       const list = rows.map((row, i) => {
         const u = URL.createObjectURL(row.file); thumbs.push(u);
         const select = h('select', { 'data-row': i, onchange: (e) => { row.slot = e.target.value; check(); } },
-          FIXED_SLOTS.map((s) => h('option', { value: s, selected: row.slot === s }, occupied.has(s) ? `${SLOT_LABELS[s]} (교체)` : SLOT_LABELS[s])),
+          FIXED_SLOTS.map((s) => h('option', { value: s, selected: row.slot === s },
+            !occupied.has(s) ? SLOT_LABELS[s] : unsavedOriginal.has(s) ? `${SLOT_LABELS[s]} (교체, 휴대폰 미저장 원본 지워짐)` : `${SLOT_LABELS[s]} (교체)`)),
           h('option', { value: 'extra', selected: row.slot === 'extra' }, '추가'));
         return h('div', { class: 'batch-row' }, h('img', { src: u, alt: `${i + 1}번째 사진` }), h('span', {}, `${i + 1}`), select);
       });
@@ -184,7 +186,9 @@ export function mountPhotos(container, trip) {
         await sleep(400);
       }
       progress.remove();
-      const ans = await chooseBox(`휴대폰 다운로드(Download) 폴더에 사진 ${list.length}장이 들어왔나요? 파일 이름 예: ${list[0].fileName}`, [
+      // 크롬이 첫 파일만 받고 나머지를 막는 경우가 있어 마지막 파일 이름으로 확인받는다.
+      const last = list[list.length - 1].fileName;
+      const ans = await chooseBox(`휴대폰 다운로드(Download) 폴더에 사진 ${list.length}장이 모두 들어왔나요? 마지막 파일 "${last}"이 있는지 확인해 주세요.`, [
         { label: '들어왔어요 (앱 안 원본 비우기)', value: 'yes', class: 'primary' },
         { label: '안 보여요', value: 'no' },
       ]);
@@ -213,7 +217,10 @@ export function mountPhotos(container, trip) {
     const back = h('div', { class: 'viewer' },
       h('img', { src: u, alt: `${STAGE_LABELS[p.stage]} ${labelOf(p)}` }),
       h('div', { class: 'btns' },
-        h('button', { onclick: () => { close(); addPhoto(p.stage, p.slot, p); } }, '교체'),
+        h('button', { onclick: async () => {
+          if (pendingIds.has(p.id) && !(await confirmBox('이 사진의 원본은 아직 휴대폰에 저장하지 않았습니다. 교체하면 원본도 지워집니다. 교체할까요?', '교체', true))) return;
+          close(); addPhoto(p.stage, p.slot, p);
+        } }, '교체'),
         h('button', { class: 'danger', onclick: async () => {
           const note = pendingIds.has(p.id) ? '아직 휴대폰에 저장하지 않은 원본도 함께 지워집니다.' : '다운로드 폴더에 저장한 원본은 남습니다.';
           if (!(await confirmBox(`${STAGE_LABELS[p.stage]} ${labelOf(p)} 사진을 삭제할까요? ${note}`, '삭제', true))) return;

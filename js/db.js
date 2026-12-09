@@ -31,9 +31,15 @@ function db() {
         }
       };
       // 다른 탭(예전 버전)이 열려 있어 업그레이드가 막히면 알린다.
-      r.onblocked = () => reject(new Error('앱이 다른 창에서 열려 있습니다. 다른 창을 닫고 다시 여세요'));
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
+      // 실패를 기억하지 않아(dbPromise = null) 다른 창을 닫은 뒤 화면을 옮기면 다시 연다.
+      r.onblocked = () => { dbPromise = null; reject(new Error('앱이 다른 창에서 열려 있습니다. 다른 창을 닫고 다른 화면으로 옮겨 주세요')); };
+      r.onsuccess = () => {
+        const d = r.result;
+        // 새 버전이 DB를 올리려 하면 연결을 닫아 막지 않는다. 다음 호출 때 다시 연다.
+        d.onversionchange = () => { d.close(); dbPromise = null; };
+        resolve(d);
+      };
+      r.onerror = () => { dbPromise = null; reject(r.error); };
     });
   }
   return dbPromise;

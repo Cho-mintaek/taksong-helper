@@ -15,3 +15,6 @@ test('js 파일이 모두 캐시 목록에 있다', () => {
   const js = [...readdirSync(new URL('../js', import.meta.url), { recursive: true })].filter((f) => f.endsWith('.js')).map((f) => `js/${f.replace(/\\/g, '/')}`);
   for (const f of js) assert.ok(files.includes(f), `${f} 누락`);
 });
+test('새 버전은 열린 창이 모두 닫힌 뒤에 적용 (옛 모듈과 새 모듈이 섞이지 않게)', () => {
+  assert.doesNotMatch(src, /skipWaiting\(/);
+});
