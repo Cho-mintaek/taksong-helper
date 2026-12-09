@@ -27,3 +27,12 @@ test('manifest 해석', () => {
 test('백업 파일 이름', () => {
   assert.equal(backupFileName(new Date(2026, 11, 9, 14, 32).getTime()), '탁송백업_20261209_1432.zip');
 });
+
+import { needsBackup } from '../js/core/backup.js';
+test('백업 알림 조건', () => {
+  const DAY = 86400000, now = 100 * DAY;
+  assert.equal(needsBackup(null, 0, now), false);
+  assert.equal(needsBackup(null, 1, now), true);
+  assert.equal(needsBackup(now - 7 * DAY, 3, now), false);
+  assert.equal(needsBackup(now - 7 * DAY - 1, 3, now), true);
+});

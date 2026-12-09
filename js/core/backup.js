@@ -27,3 +27,11 @@ export function parseManifest(json) {
 export function backupFileName(ms) {
   return `탁송백업_${formatStamp(ms)}.zip`;
 }
+
+const BACKUP_REMIND_MS = 7 * 24 * 60 * 60 * 1000;
+
+// 운행 기록이 있고, 백업한 적이 없거나 7일이 넘었으면 알림.
+export function needsBackup(lastBackupAt, tripCount, now) {
+  if (tripCount < 1) return false;
+  return lastBackupAt == null || now - lastBackupAt > BACKUP_REMIND_MS;
+}
