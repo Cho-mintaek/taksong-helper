@@ -24,3 +24,14 @@ export function duplicateFixedSlots(slots) {
   }
   return dup;
 }
+
+// 화면 표시용: 고정 칸 사진과 나머지(추가 칸, 예전 칸 dash·wheel)를 나눈다. 나머지는 저장 순서.
+export function splitPhotos(photos) {
+  const fixed = new Map();
+  const extras = [];
+  for (const p of [...photos].sort((a, b) => a.savedAt - b.savedAt)) {
+    if (FIXED_SLOTS.includes(p.slot) && !fixed.has(p.slot)) fixed.set(p.slot, p);
+    else extras.push(p);
+  }
+  return { fixed, extras };
+}

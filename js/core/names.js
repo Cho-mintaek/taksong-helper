@@ -1,8 +1,15 @@
 // 화면 라벨, 파일 이름, 사진에 찍는 글자 (순수 함수).
 
 export const STAGE_LABELS = { pickup: '인수', dropoff: '인계' };
-export const SLOT_LABELS = { front: '앞', rear: '뒤', left: '왼쪽', right: '오른쪽', dash: '계기판', wheel: '휠', extra: '추가' };
-export const FIXED_SLOTS = ['front', 'rear', 'left', 'right', 'dash', 'wheel'];
+// 고정 칸: 차 주위를 시계 반대 방향으로 한 바퀴 도는 순서 (연속 촬영·한 번에 올리기 순서).
+export const FIXED_SLOTS = ['front', 'frontLeft', 'left', 'leftFrontWheel', 'leftRearWheel', 'rearLeft',
+  'rear', 'rearRight', 'right', 'rightRearWheel', 'rightFrontWheel', 'frontRight'];
+// 라벨은 파일 이름에도 들어가므로 띄어쓰기 없이. dash, wheel은 예전(칸 6개) 사진용.
+export const SLOT_LABELS = {
+  front: '앞', frontLeft: '왼쪽앞측면', left: '왼쪽', leftFrontWheel: '왼쪽앞바퀴휠', leftRearWheel: '왼쪽뒷바퀴휠', rearLeft: '왼쪽뒷측면',
+  rear: '뒤', rearRight: '우측뒷측면', right: '우측', rightRearWheel: '우측뒷바퀴휠', rightFrontWheel: '우측앞바퀴휠', frontRight: '우측앞측면',
+  dash: '계기판', wheel: '휠', extra: '추가',
+};
 export const STATUS_LABELS = { assigned: '배차', picked: '인수 완료', delivered: '인계 완료', canceled: '취소' };
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -33,7 +40,11 @@ export function safePlate(plate) {
 }
 
 function slotName(slot, extraIndex) {
-  return slot === 'extra' ? `추가${extraIndex ?? ''}` : SLOT_LABELS[slot];
+  return slot === 'extra' ? `추가${extraIndex ?? ''}` : SLOT_LABELS[slot] ?? slot;
+}
+
+export function slotLabel(photo) {
+  return slotName(photo.slot, photo.extraIndex);
 }
 
 export function photoFileName(trip, photo, ms, extraIndex) {

@@ -1,7 +1,7 @@
 // 운행 상세의 사진 구역: 인수/인계 칸, 촬영·선택, 크게 보기, 교체·삭제, 모두 저장.
 import { h, toast, confirmBox, chooseBox } from '../ui.js';
-import { STAGE_LABELS, SLOT_LABELS, FIXED_SLOTS, photoFileName, stampLines } from '../core/names.js';
-import { assignBatch, duplicateFixedSlots, emptyFixedSlots } from '../core/slots.js';
+import { STAGE_LABELS, SLOT_LABELS, FIXED_SLOTS, photoFileName, stampLines, slotLabel } from '../core/names.js';
+import { assignBatch, duplicateFixedSlots, emptyFixedSlots, splitPhotos } from '../core/slots.js';
 import { openCamera } from './camera.js';
 import { putPhoto, listPhotos, deletePhoto } from '../db.js';
 import { makeStampedCopy, downloadBlob } from '../photo.js';
@@ -26,8 +26,7 @@ export function mountPhotos(container, trip) {
   let photos = [];
   const freeUrls = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
   const urlOf = (p) => { const u = URL.createObjectURL(p.blob); urls.push(u); return u; };
-  const extraLabel = (p) => `추가${p.extraIndex ?? ''}`;
-  const labelOf = (p) => (p.slot === 'extra' ? extraLabel(p) : SLOT_LABELS[p.slot]);
+  const labelOf = slotLabel;
 
   // 사진 한 장 저장 (칸별·연속 촬영·한 번에 올리기 공통).
   // 반환: { ok, originalRequested, originalFileName }. 오류는 토스트로 알린다. 다시 그리기는 호출한 쪽이 한다.
@@ -216,18 +215,18 @@ export function mountPhotos(container, trip) {
     freeUrls();
     photos = await listPhotos(trip.id);
     const sections = ['pickup', 'dropoff'].map((stage) => {
-      const mine = photos.filter((p) => p.stage === stage);
-      const fixed = FIXED_SLOTS.map((slot) => [slot, mine.find((p) => p.slot === slot)]);
-      const filled = fixed.filter(([, p]) => p).length;
-      const extras = mine.filter((p) => p.slot === 'extra');
+      const split = splitPhotos(photos.filter((p) => p.stage === stage));
+      const fixed = FIXED_SLOTS.map((slot) => [slot, split.fixed.get(slot)]);
+      const filled = split.fixed.size;
+      const extras = split.extras;
       return h('div', { class: 'card' },
-        h('h2', { style: 'margin-top:0' }, `${STAGE_LABELS[stage]} 사진 `, h('span', { class: filled === 6 ? '' : 'small' }, `${filled}/6`)),
+        h('h2', { style: 'margin-top:0' }, `${STAGE_LABELS[stage]} 사진 `, h('span', { class: filled === FIXED_SLOTS.length ? '' : 'small' }, `${filled}/${FIXED_SLOTS.length}`)),
         h('div', { class: 'btns', style: 'margin-bottom:10px' },
           h('button', { class: 'primary', 'data-action': `burst-${stage}`, onclick: () => burstOnce(stage) }, '연속 촬영'),
           h('button', { 'data-action': `batch-${stage}`, onclick: () => batchOnce(stage) }, '한 번에 올리기')),
         h('div', { class: 'photos' },
           fixed.map(([slot, p]) => slotButton(stage, slot, p, SLOT_LABELS[slot])),
-          extras.map((p) => slotButton(stage, 'extra', p, extraLabel(p))),
+          extras.map((p) => slotButton(stage, p.slot, p, labelOf(p))),
           h('button', { class: 'slot', onclick: () => addPhoto(stage, 'extra', null), 'data-stage': stage, 'data-slot': 'extra-add' }, '+ 추가 사진')));
     });
     container.replaceChildren(...sections,
