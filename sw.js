@@ -4,7 +4,7 @@ const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/ui.js', './js/db.js', './js/photo.js',
-  './js/core/calc.js', './js/core/names.js', './js/core/zip.js', './js/core/merge.js', './js/core/backup.js',
+  './js/core/calc.js', './js/core/names.js', './js/core/zip.js', './js/core/merge.js', './js/core/backup.js', './js/core/slots.js',
   './js/views/calc.js', './js/views/trips.js', './js/views/trip.js', './js/views/photos.js', './js/views/settings.js',
 ];
 
