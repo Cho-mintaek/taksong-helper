@@ -2,7 +2,7 @@
 import { selectChanged } from './core/backup.js';
 
 const DB_NAME = 'taksong';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 export const QUOTA_MSG = '저장 공간이 부족합니다. 백업 후 오래된 사진을 정리하세요';
 
 export const DEFAULT_SETTINGS = {
@@ -15,15 +15,23 @@ function db() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       const r = indexedDB.open(DB_NAME, DB_VERSION);
-      r.onupgradeneeded = () => {
+      r.onupgradeneeded = (e) => {
         const d = r.result;
-        d.createObjectStore('settings', { keyPath: 'key' });
-        const trips = d.createObjectStore('trips', { keyPath: 'id' });
-        trips.createIndex('updatedAt', 'updatedAt');
-        const photos = d.createObjectStore('photos', { keyPath: 'id' });
-        photos.createIndex('tripId', 'tripId');
-        photos.createIndex('updatedAt', 'updatedAt');
+        if (e.oldVersion < 1) {
+          d.createObjectStore('settings', { keyPath: 'key' });
+          const trips = d.createObjectStore('trips', { keyPath: 'id' });
+          trips.createIndex('updatedAt', 'updatedAt');
+          const photos = d.createObjectStore('photos', { keyPath: 'id' });
+          photos.createIndex('tripId', 'tripId');
+          photos.createIndex('updatedAt', 'updatedAt');
+        }
+        // 버전 2: 휴대폰에 아직 저장하지 않은 카메라 원본 (id = 사진 id). 백업에는 넣지 않는다.
+        if (e.oldVersion < 2) {
+          d.createObjectStore('originals', { keyPath: 'id' }).createIndex('tripId', 'tripId');
+        }
       };
+      // 다른 탭(예전 버전)이 열려 있어 업그레이드가 막히면 알린다.
+      r.onblocked = () => reject(new Error('앱이 다른 창에서 열려 있습니다. 다른 창을 닫고 다시 여세요'));
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);
     });
@@ -77,6 +85,7 @@ export async function newTrip(fields = {}) {
     fare: '', toPickupMin: '', toPickupCost: '', driveMin: '', returnMin: '', returnCost: '', extraCost: '',
     commissionRate: s.commissionRate, perCallFee: s.perCallFee, applyTax: s.applyTax,
     pickedAt: null, deliveredAt: null,
+    infoDone: false, // 운행 정보 입력 화면을 거쳤는지. 예전 운행(값 없음)은 거친 것으로 본다.
     ...fields,
   });
 }
@@ -96,7 +105,7 @@ export async function listTrips() {
 
 export async function deleteTrip(id) {
   const now = Date.now();
-  await write(['trips', 'photos'], async (t) => {
+  await write(['trips', 'photos', 'originals'], async (t) => {
     const trips = t.objectStore('trips');
     const photos = t.objectStore('photos');
     const trip = await req(trips.get(id));
@@ -104,6 +113,8 @@ export async function deleteTrip(id) {
     trips.put({ ...trip, deletedAt: now, updatedAt: now });
     const list = await req(photos.index('tripId').getAll(id));
     for (const p of list) if (!p.deletedAt) photos.put({ ...p, blob: null, deletedAt: now, updatedAt: now });
+    const originals = t.objectStore('originals');
+    for (const key of await req(originals.index('tripId').getAllKeys(id))) originals.delete(key);
   });
 }
 
@@ -118,13 +129,46 @@ export async function listPhotos(tripId) {
   return all.filter((p) => !p.deletedAt).sort((a, b) => a.savedAt - b.savedAt);
 }
 
+// 사진을 지우면 아직 휴대폰에 저장하지 않은 그 사진의 원본도 지운다.
 export async function deletePhoto(id) {
-  await write('photos', async (t) => {
+  await write(['photos', 'originals'], async (t) => {
+    t.objectStore('originals').delete(id);
     const st = t.objectStore('photos');
     const p = await req(st.get(id));
     if (!p) return;
     const now = Date.now();
     st.put({ ...p, blob: null, deletedAt: now, updatedAt: now });
+  });
+}
+
+// 휴대폰에 아직 저장하지 않은 카메라 원본: { id(사진 id), tripId, fileName, blob, createdAt }.
+export async function putOriginal(rec) {
+  await write('originals', (t) => { t.objectStore('originals').put(rec); });
+  return rec;
+}
+
+export async function listOriginals(tripId) {
+  const all = await read('originals', (st) => st.index('tripId').getAll(tripId));
+  return all.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function deleteOriginals(ids) {
+  await write('originals', (t) => { const st = t.objectStore('originals'); ids.forEach((id) => st.delete(id)); });
+}
+
+// 운행별 원본 장수. 사진 데이터는 읽지 않도록 키 커서만 쓴다.
+export async function countOriginalsByTrip() {
+  const t = (await db()).transaction('originals', 'readonly');
+  const m = new Map();
+  return new Promise((resolve, reject) => {
+    const c = t.objectStore('originals').index('tripId').openKeyCursor();
+    c.onsuccess = () => {
+      const cur = c.result;
+      if (!cur) { resolve(m); return; }
+      m.set(cur.key, (m.get(cur.key) || 0) + 1);
+      cur.continue();
+    };
+    c.onerror = () => reject(wrap(c.error));
   });
 }
 

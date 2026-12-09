@@ -52,8 +52,8 @@ function onboarding() {
   const back = h('div', { class: 'modal-back' },
     h('div', { class: 'modal' },
       h('h2', { style: 'margin-top:0' }, '처음 쓰시기 전에'),
-      h('p', {}, '1. 앱 카메라로 찍은 사진 원본은 찍는 즉시 폰의 다운로드 폴더에 저장됩니다.'),
-      h('p', {}, '2. 처음 사진을 찍을 때 크롬이 "여러 파일 다운로드"를 물으면 허용을 눌러 주세요.'),
+      h('p', {}, '1. 앱 카메라로 찍은 사진 원본은 앱 안에 잠시 보관됩니다. 다 찍은 뒤 [휴대폰에 저장]을 누르면 폰의 다운로드 폴더에 한꺼번에 저장됩니다.'),
+      h('p', {}, '2. 처음 [휴대폰에 저장]을 누를 때 크롬이 "여러 파일 다운로드"를 물으면 허용을 눌러 주세요.'),
       h('p', {}, '3. 크롬 데이터를 지우면 앱 안의 기록이 사라집니다. 일주일에 한 번 설정에서 백업하세요.'),
       h('button', { class: 'primary block', onclick: () => { localStorage.setItem('onboarded', '1'); back.remove(); } }, '확인')));
   document.body.append(back);

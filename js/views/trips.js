@@ -3,7 +3,7 @@ import { h } from '../ui.js';
 import { calcCall, dayTotal } from '../core/calc.js';
 import { formatWon, formatDateKey, STATUS_LABELS } from '../core/names.js';
 import { needsBackup } from '../core/backup.js';
-import { getSettings, listTrips, newTrip } from '../db.js';
+import { getSettings, listTrips, newTrip, countOriginalsByTrip } from '../db.js';
 import { navigate } from '../app.js';
 
 // 운행에 복사해 둔 수수료 설정으로 계산한다 (설정을 바꿔도 과거 수입이 그대로).
@@ -12,7 +12,7 @@ export function tripNet(trip) {
 }
 
 export async function render(root) {
-  const [settings, trips] = await Promise.all([getSettings(), listTrips()]);
+  const [settings, trips, pending] = await Promise.all([getSettings(), listTrips(), countOriginalsByTrip()]);
   const now = Date.now();
   const monthKey = formatDateKey(now).slice(0, 7);
 
@@ -58,7 +58,8 @@ export async function render(root) {
         h('div', { class: 'top' },
           h('span', {}, `${t.from || '출발지?'} → ${t.to || '도착지?'}`),
           h('span', { class: `badge ${t.status}` }, STATUS_LABELS[t.status])),
-        h('div', { class: 'small' }, `${t.plate || '차량번호 없음'} · ${t.status === 'canceled' ? '취소' : formatWon(tripNet(t))}`)));
+        h('div', { class: 'small' }, `${t.plate || '차량번호 없음'} · ${t.status === 'canceled' ? '취소' : formatWon(tripNet(t))}`),
+        pending.get(t.id) ? h('div', { class: 'warn-text' }, `원본 ${pending.get(t.id)}장 휴대폰에 미저장`) : null));
     }
   }
 }
