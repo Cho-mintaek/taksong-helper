@@ -4,6 +4,7 @@ import { calcCall, toNum } from '../core/calc.js';
 import { formatWon, formatMinutes, formatDateTime, STATUS_LABELS } from '../core/names.js';
 import { getSettings, getTrip, putTrip, deleteTrip } from '../db.js';
 import { navigate } from '../app.js';
+import { mountPhotos } from './photos.js';
 
 const TEXT_FIELDS = [
   ['from', '출발지', 'text'],
@@ -106,6 +107,7 @@ export async function render(root, [id]) {
   );
   drawSummary();
   drawStatus();
+  const freePhotos = mountPhotos(photoArea, trip);
 
-  return () => { if (timer) save(); };
+  return () => { if (timer) save(); freePhotos(); };
 }
