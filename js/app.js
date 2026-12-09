@@ -58,3 +58,6 @@ function onboarding() {
 
 route();
 onboarding();
+
+// 오프라인 동작용 서비스 워커.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.error(e));

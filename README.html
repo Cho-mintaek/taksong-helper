@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탁송 도우미 사용 안내</title>
+<style>
+  body { font-family: "Pretendard", "Malgun Gothic", sans-serif; max-width: 760px; margin: 32px auto; padding: 0 18px; line-height: 1.75; color: #1f2328; font-size: 17px; }
+  h1 { border-bottom: 2px solid #14213d; padding-bottom: 8px; }
+  h2 { margin-top: 36px; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
+  code { background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }
+  .warn { background: #fff4d6; border-left: 4px solid #b7791f; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<h1>탁송 도우미 사용 안내</h1>
+
+<h2>1. 폰에 설치하기</h2>
+<ol>
+  <li>안드로이드 폰의 크롬에서 앱 주소를 엽니다.</li>
+  <li>오른쪽 위 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li>
+  <li>홈 화면의 "탁송" 아이콘으로 실행합니다. 한 번 열고 나면 인터넷이 없어도 동작합니다.</li>
+  <li>처음 실행하면 안내창이 뜹니다. 사진을 처음 찍을 때 크롬이 "여러 파일 다운로드"를 물으면 <b>허용</b>을 누르세요.</li>
+</ol>
+
+<h2>2. 콜 계산기</h2>
+<ul>
+  <li>요금, 픽업까지 시간·비용, 운행 시간, 복귀 시간·비용을 넣으면 바로 시간당 순수익이 나옵니다.</li>
+  <li>테두리 색: <b style="color:#0f7b3b">초록</b> = 목표 시급 이상, <b style="color:#b7791f">노랑</b> = 목표의 70% 이상, <b style="color:#c0262d">빨강</b> = 그 아래.</li>
+  <li><b>이 콜로 운행 시작</b>을 누르면 계산한 값으로 운행 기록이 만들어집니다.</li>
+</ul>
+
+<h2>3. 운행 기록과 사진</h2>
+<ul>
+  <li>운행 상세에서 차량번호를 먼저 넣으세요. 사진 파일 이름과 사진에 찍히는 글자에 들어갑니다.</li>
+  <li>인수 사진 6칸(앞, 뒤, 왼쪽, 오른쪽, 계기판, 휠)을 채우고, 흠집은 <b>+ 추가 사진</b>으로 더 찍습니다.</li>
+  <li><b>카메라로 촬영</b>한 사진은 원본이 바로 폰의 <code>Download</code> 폴더에 저장됩니다. 이름 예: <code>탁송_20261209_1432_12가3456_인수_앞.jpg</code></li>
+  <li>앱 안에는 날짜·시각과 차량번호가 찍힌 사본이 저장됩니다. 갤러리에서 고른 사진에는 "갤러리" 표시가 붙습니다.</li>
+  <li>차를 넘겨줄 때 인계 사진도 같은 방법으로 찍고, <b>인계 완료</b>를 누릅니다.</li>
+</ul>
+
+<h2>4. 백업 (꼭 하세요)</h2>
+<p class="warn">크롬 앱 데이터를 지우거나 폰을 초기화하면 앱 안의 기록이 사라집니다. 원본 사진은 Download 폴더에 남지만 운행 기록은 백업 파일에만 남습니다.</p>
+<ul>
+  <li>설정 → <b>백업 만들기</b>: 지난 백업 이후 바뀐 기록과 사진만 ZIP 파일로 Download 폴더에 저장합니다.</li>
+  <li>백업한 지 7일이 지나면 운행 목록 위에 알림이 뜹니다.</li>
+  <li>백업 ZIP 파일은 PC나 USB에 옮겨 두면 더 안전합니다.</li>
+  <li>복원: 설정 → <b>백업 불러오기</b>에서 백업 ZIP을 <b>모두</b> 골라 주세요. 지우지 않고 합칩니다.</li>
+</ul>
+
+<h2>5. 설정</h2>
+<ul>
+  <li>수수료율(%), 건당 정액 수수료(원), 하루 관리비(원), 목표 시급, 세금 3.3% 반영 여부를 바꿀 수 있습니다.</li>
+  <li>기본값(수수료 20%, 하루 관리비 1,000원)은 임시 값입니다. 가온기사에 실제 수수료를 확인한 뒤 바꾸세요.</li>
+  <li>바꾼 수수료는 새로 만드는 운행부터 적용됩니다.</li>
+</ul>
+
+<h2>6. 앱을 고친 뒤 올리기 (개발용)</h2>
+<ol>
+  <li><code>npm test</code>로 계산·파일 이름·백업 로직 테스트를 돌립니다.</li>
+  <li><code>sw.js</code>의 <code>CACHE</code> 값을 올립니다 (예: <code>taksong-v2</code>). 안 올리면 폰에 예전 버전이 계속 보입니다.</li>
+  <li>GitHub에 push 하면 몇 분 뒤 반영됩니다. 폰에서 앱을 두 번 껐다 켜면 새 버전이 뜹니다.</li>
+</ol>
+</body>
+</html>
