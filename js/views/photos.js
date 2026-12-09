@@ -105,6 +105,14 @@ export function mountPhotos(container, trip) {
     });
   }
 
+  // 연속 촬영·한 번에 올리기는 한 번에 하나만 (두 번 눌러 카메라가 두 개 열리거나 칸이 겹치는 것을 막음).
+  let busy = false;
+  const exclusive = (fn) => async (stage) => {
+    if (busy) return;
+    busy = true;
+    try { await fn(stage); } finally { busy = false; }
+  };
+
   async function batchUpload(stage) {
     const files = await pickFile('gallery', true);
     if (!files.length) return;
@@ -137,16 +145,21 @@ export function mountPhotos(container, trip) {
         : `${STAGE_LABELS[stage]} · 추가 사진`),
       onShutter: () => queue.shift() ?? 'extra',
       onSkip: () => { queue.shift(); },
-      onShot: async (blob, slot) => {
+      onShot: async (blob, slot, ms) => {
+        if (!blob) { failed++; return; } // 찍기 실패 (오류는 카메라 화면이 알림)
         const file = new File([blob], 'camera.jpg', { type: 'image/jpeg' });
-        const r = await savePhoto({ stage, slot, source: 'camera', file });
+        const r = await savePhoto({ stage, slot, source: 'camera', file, ms });
         if (r.ok) { saved++; lastOk = r; } else failed++;
       },
     });
     if (saved || failed) toast(failed ? `${saved}장 저장, ${failed}장 실패` : `${saved}장 저장 (원본 다운로드 요청됨)`, failed ? 'error' : 'info');
     await draw();
-    if (lastOk?.originalRequested) await checkDownloadOnce(lastOk.originalFileName);
+    // 확인 질문은 기다리지 않는다(질문이 떠 있는 동안 다른 버튼이 막히지 않게).
+    if (lastOk?.originalRequested) checkDownloadOnce(lastOk.originalFileName);
   }
+
+  const burstOnce = exclusive(burst);
+  const batchOnce = exclusive(batchUpload);
 
   // 크롬이 자동 다운로드를 막으면 원본이 조용히 사라진다. 처음 한 번은 사용자에게 확인받는다.
   async function checkDownloadOnce(fileName) {
@@ -210,8 +223,8 @@ export function mountPhotos(container, trip) {
       return h('div', { class: 'card' },
         h('h2', { style: 'margin-top:0' }, `${STAGE_LABELS[stage]} 사진 `, h('span', { class: filled === 6 ? '' : 'small' }, `${filled}/6`)),
         h('div', { class: 'btns', style: 'margin-bottom:10px' },
-          h('button', { class: 'primary', 'data-action': `burst-${stage}`, onclick: () => burst(stage) }, '연속 촬영'),
-          h('button', { 'data-action': `batch-${stage}`, onclick: () => batchUpload(stage) }, '한 번에 올리기')),
+          h('button', { class: 'primary', 'data-action': `burst-${stage}`, onclick: () => burstOnce(stage) }, '연속 촬영'),
+          h('button', { 'data-action': `batch-${stage}`, onclick: () => batchOnce(stage) }, '한 번에 올리기')),
         h('div', { class: 'photos' },
           fixed.map(([slot, p]) => slotButton(stage, slot, p, SLOT_LABELS[slot])),
           extras.map((p) => slotButton(stage, 'extra', p, extraLabel(p))),
